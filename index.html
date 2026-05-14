@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DSA & Aptitude Tracker</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; color: #1a1a1a; min-height: 100vh; }
+  a { color: inherit; }
+  button { font-family: inherit; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: #f0efe9; } ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "dsa_tracker_v2";
+
+const WEEKS = [
+  { id:"w0", num:1, title:"Solidify Foundations", lt:"#E1F5EE", mid:"#5DCAA5", dk:"#085041",
+    focus:"Arrays · Strings · Binary Search · Complexity", note:"Theory done — now grind patterns",
+    days:[
+      {id:"d0",label:"Day 1",topic:"Arrays Deep Dive",tag:"practice",problems:"5–6 problems",
+       subs:["Two pointers — pair sum, remove duplicates","Prefix sums & difference arrays","Kadane's algorithm (max subarray)"]},
+      {id:"d1",label:"Day 2",topic:"Sliding Window",tag:"new pattern",problems:"5–6 problems",
+       subs:["Fixed window — max sum subarray of size k","Variable window — longest substring without repeat","Window + hashmap combos"]},
+      {id:"d2",label:"Day 3",topic:"Strings",tag:"practice",problems:"5–6 problems",
+       subs:["Anagram & palindrome checks","Pattern matching (KMP overview)","Frequency map tricks"]},
+      {id:"d3",label:"Day 4",topic:"Binary Search (Deep)",tag:"strengthen",problems:"5–6 problems",
+       subs:["Classic + on answer space","First/last occurrence, peak element","Rotated sorted array"]},
+      {id:"d4",label:"Day 5",topic:"Time & Space Complexity",tag:"master",problems:"Analyze 10 snippets",
+       subs:["Recurrence relations (Master theorem)","Amortized analysis","Complexity of common DS operations"]},
+      {id:"d5",label:"Day 6–7",topic:"Mixed Practice + Revision",tag:"revision",problems:"8–10 mixed",
+       subs:["Mixed arrays + string problems","Revisit weak spots","Track patterns seen more than once"]},
+    ]},
+  { id:"w1", num:2, title:"Linear Data Structures", lt:"#EEEDFE", mid:"#AFA9EC", dk:"#26215C",
+    focus:"LinkedList · Stack · Queue · Recursion", note:"Theory done — time to build muscle memory",
+    days:[
+      {id:"d0",label:"Day 8–9",topic:"LinkedList",tag:"practice",problems:"8–10 problems",
+       subs:["Reversal (iterative + recursive)","Detect & remove cycle — Floyd's","Merge two sorted lists, find middle","LRU Cache (LinkedList + HashMap)"]},
+      {id:"d1",label:"Day 10",topic:"Stack",tag:"practice",problems:"5–6 problems",
+       subs:["Monotonic stack — next greater element","Balanced parentheses, min stack","Histogram largest rectangle"]},
+      {id:"d2",label:"Day 11",topic:"Queue & Deque",tag:"practice",problems:"4–5 problems",
+       subs:["BFS queue usage","Sliding window maximum (deque)","Stack using queues & vice versa"]},
+      {id:"d3",label:"Day 12–13",topic:"Recursion + Backtracking",tag:"new",problems:"8–10 problems",
+       subs:["Recursion tree visualization","Subsets, permutations, combinations","N-Queens, Sudoku solver, word search","Pruning techniques"]},
+      {id:"d4",label:"Day 14",topic:"Week Review",tag:"revision",problems:"5–6 revision",
+       subs:["Redo 1 hard problem from each topic","Write down patterns in your own words","Mark problems to revisit"]},
+    ]},
+  { id:"w2", num:3, title:"Trees", lt:"#FAECE7", mid:"#F0997B", dk:"#4A1B0C",
+    focus:"Binary Tree · BST · Tries", note:"Brand new — build from scratch carefully",
+    days:[
+      {id:"d0",label:"Day 15",topic:"Binary Tree Traversals",tag:"new",problems:"5 problems",
+       subs:["Inorder, preorder, postorder (recursive + iterative)","Level order BFS","Zigzag traversal"]},
+      {id:"d1",label:"Day 16",topic:"Binary Tree Properties",tag:"new",problems:"5–6 problems",
+       subs:["Height, diameter, balanced check","Lowest common ancestor (LCA)","Path sum, root-to-leaf paths","Serialize & deserialize"]},
+      {id:"d2",label:"Day 17–18",topic:"BST",tag:"new",problems:"8–10 problems",
+       subs:["Insert, delete, search","Validate BST","Kth smallest/largest (inorder property)","Convert sorted array to BST"]},
+      {id:"d3",label:"Day 19",topic:"Tries (Prefix Trees)",tag:"new",problems:"4–5 problems",
+       subs:["Insert, search, startsWith","Word dictionary with wildcards","Longest common prefix"]},
+      {id:"d4",label:"Day 20–21",topic:"Tree Practice + Heaps Intro",tag:"practice",problems:"8–10 mixed",
+       subs:["Mixed tree problems (hard)","Min-heap & max-heap concept","Heap insert, extract, heapify","Heap sort overview"]},
+    ]},
+  { id:"w3", num:4, title:"Hashmaps · Heaps · Greedy", lt:"#FAEEDA", mid:"#FAC775", dk:"#412402",
+    focus:"Hashing · Priority Queues · Greedy Algorithms", note:"Build the toolkit interviewers love",
+    days:[
+      {id:"d0",label:"Day 22–23",topic:"Hashmaps & HashSets",tag:"new",problems:"8–10 problems",
+       subs:["Two sum variants, group anagrams","Frequency counting patterns","Subarray with given sum (map + prefix)","Longest consecutive sequence"]},
+      {id:"d1",label:"Day 24–25",topic:"Heaps / Priority Queues",tag:"new",problems:"6–8 problems",
+       subs:["Top K frequent elements","Kth largest element","Merge K sorted lists","Find median from data stream"]},
+      {id:"d2",label:"Day 26–27",topic:"Greedy Algorithms",tag:"new",problems:"6–8 problems",
+       subs:["Activity selection & interval scheduling","Jump game (I & II)","Meeting rooms, merge intervals","Task scheduler"]},
+      {id:"d3",label:"Day 28",topic:"Week Review",tag:"revision",problems:"5–6 revision",
+       subs:["1 hard problem per topic","Identify hashmap vs heap decision criteria","Revisit any shaky concepts"]},
+    ]},
+  { id:"w4", num:5, title:"Graphs", lt:"#E6F1FB", mid:"#85B7EB", dk:"#042C53",
+    focus:"BFS/DFS · Shortest Path · Topo Sort · MST", note:"Hardest new topic — go slow, understand deeply",
+    days:[
+      {id:"d0",label:"Day 29",topic:"Graph Representations + BFS",tag:"new",problems:"4–5 problems",
+       subs:["Adjacency list vs matrix","BFS — shortest path in unweighted graph","Word ladder, 0/1 matrix"]},
+      {id:"d1",label:"Day 30",topic:"DFS Applications",tag:"new",problems:"5–6 problems",
+       subs:["Number of islands, connected components","Clone graph, flood fill","DFS on grid problems"]},
+      {id:"d2",label:"Day 31",topic:"Cycle Detection",tag:"new",problems:"4–5 problems",
+       subs:["Undirected graph (DFS + Union-Find)","Directed graph (DFS with visited/rec-stack)","Course schedule (classic problem)"]},
+      {id:"d3",label:"Day 32",topic:"Topological Sort",tag:"new",problems:"4–5 problems",
+       subs:["Kahn's algorithm (BFS-based)","DFS-based topo sort","Alien dictionary, task dependencies"]},
+      {id:"d4",label:"Day 33",topic:"Shortest Path + MST",tag:"new",problems:"4–5 problems",
+       subs:["Dijkstra (weighted shortest path)","Bellman-Ford (negative weights)","Union-Find / DSU (Kruskal's MST)"]},
+      {id:"d5",label:"Day 34–35",topic:"Graph Practice",tag:"practice",problems:"8–10 mixed",
+       subs:["Mixed graph problems (medium-hard)","Revisit weak algorithms","Bipartite check, network delay time"]},
+    ]},
+  { id:"w5", num:6, title:"DP · Bit Manipulation · Final Rev.", lt:"#FBEAF0", mid:"#ED93B1", dk:"#4B1528",
+    focus:"Dynamic Programming · Bit Tricks · Mock Tests", note:"Tie it all together — simulate real interviews",
+    days:[
+      {id:"d0",label:"Day 36–37",topic:"DP — 1D",tag:"new",problems:"8–10 problems",
+       subs:["Fibonacci, climbing stairs, house robber","Coin change, unbounded knapsack","Longest increasing subsequence (LIS)"]},
+      {id:"d1",label:"Day 38",topic:"DP — 2D",tag:"new",problems:"5–6 problems",
+       subs:["0/1 Knapsack","Longest common subsequence (LCS)","Edit distance, unique paths"]},
+      {id:"d2",label:"Day 39",topic:"Bit Manipulation",tag:"new",problems:"5–6 problems",
+       subs:["AND, OR, XOR, NOT, shifts","Single number (XOR trick)","Count set bits, power of 2 check","Subsets using bitmask"]},
+      {id:"d3",label:"Day 40",topic:"OOPs + Design Patterns",tag:"revise",problems:"1 design problem",
+       subs:["SOLID principles (interview questions)","Singleton, Observer, Factory patterns","Design: LRU Cache, Parking Lot"]},
+      {id:"d4",label:"Day 41–42",topic:"Full Mock Tests",tag:"mock",problems:"Full mock × 2",
+       subs:["Timed 2-hour mock (4–5 problems)","Review every mistake thoroughly","Final pass on hardest topics (DP, Graphs)","Prepare complexity cheat sheet"]},
+    ]},
+];
+
+const APTITUDE = [
+  { id:"a0", title:"Quantitative Aptitude", priority:"High", col:"#5DCAA5", lt:"#E1F5EE", dk:"#0F6E56",
+    tip:"30–45 min/day from Week 1. Heaviest weight in most campus tests.",
+    subs:["Number systems, LCM & HCF","Percentages, ratios & proportions","Time, speed & distance","Time & work, pipes & cisterns","Profit, loss & discount","Simple & compound interest","Averages, mixtures & alligation"],
+    resources:[{name:"IndiaBix QA",url:"https://www.indiabix.com/aptitude/questions-and-answers/"},{name:"PrepInsta QA",url:"https://prepinsta.com/quantitative-aptitude/"},{name:"Testbook QA",url:"https://testbook.com/quantitative-aptitude-questions"}]},
+  { id:"a1", title:"Logical Reasoning", priority:"High", col:"#AFA9EC", lt:"#EEEDFE", dk:"#3C3489",
+    tip:"Start in Week 2. Focus on speed — most tests are time-pressured.",
+    subs:["Syllogisms","Blood relations & directions","Coding-decoding","Seating arrangements (linear & circular)","Number & letter series","Puzzles & brain teasers","Critical reasoning"],
+    resources:[{name:"IndiaBix LR",url:"https://www.indiabix.com/logical-reasoning/questions-and-answers/"},{name:"PrepInsta LR",url:"https://prepinsta.com/logical-reasoning/"}]},
+  { id:"a2", title:"Data Interpretation", priority:"Critical for Analyst", col:"#FAC775", lt:"#FAEEDA", dk:"#854F0B",
+    tip:"Most important for analyst roles. Practice reading charts fast under time pressure.",
+    subs:["Bar charts & line graphs","Pie charts","Tables & caselets","Mixed DI sets","Percentage change calculations","Index-based DI"],
+    resources:[{name:"IndiaBix DI",url:"https://www.indiabix.com/data-interpretation/questions-and-answers/"},{name:"PrepInsta DI",url:"https://prepinsta.com/data-interpretation/"},{name:"Testbook DI",url:"https://testbook.com/data-interpretation-questions"}]},
+  { id:"a3", title:"Verbal Ability", priority:"Medium", col:"#85B7EB", lt:"#E6F1FB", dk:"#0C447C",
+    tip:"15–20 min/day from Week 3. Often easiest to improve quickly.",
+    subs:["Reading comprehension","Sentence correction & grammar","Para-jumbles","Fill in the blanks","Synonyms & antonyms","One-word substitution"],
+    resources:[{name:"IndiaBix Verbal",url:"https://www.indiabix.com/verbal-ability/questions-and-answers/"},{name:"PrepInsta English",url:"https://prepinsta.com/english/"}]},
+  { id:"a4", title:"Company-Specific Mock Tests", priority:"Must Do", col:"#F0997B", lt:"#FAECE7", dk:"#993C1D",
+    tip:"Start 2 weeks before placement. AMCAT & CoCubes cover 80% of campus tests.",
+    subs:["AMCAT sample papers","CoCubes practice tests","Mettl mock tests","HirePro company papers","Previous year placement papers"],
+    resources:[{name:"PrepInsta Papers",url:"https://prepinsta.com/previous-papers/"},{name:"GFG Placement",url:"https://www.geeksforgeeks.org/company-wise-placement-preparation/"},{name:"CareerRide",url:"https://www.careerride.com/placement-papers.aspx"}]},
+];
+
+const TAG_COL = {
+  "new":{bg:"#FAECE7",text:"#993C1D",border:"#F0997B"},
+  "new pattern":{bg:"#EEEDFE",text:"#3C3489",border:"#AFA9EC"},
+  "practice":{bg:"#E1F5EE",text:"#0F6E56",border:"#5DCAA5"},
+  "strengthen":{bg:"#E6F1FB",text:"#0C447C",border:"#85B7EB"},
+  "master":{bg:"#FAEEDA",text:"#854F0B",border:"#FAC775"},
+  "revision":{bg:"#f0efe9",text:"#444441",border:"#ccc"},
+  "revise":{bg:"#f0efe9",text:"#444441",border:"#ccc"},
+  "mock":{bg:"#FBEAF0",text:"#72243E",border:"#ED93B1"},
+};
+
+const PRIORITY_COL = {
+  "High":{bg:"#FAECE7",text:"#993C1D",border:"#F0997B"},
+  "Critical for Analyst":{bg:"#FAEEDA",text:"#854F0B",border:"#FAC775"},
+  "Medium":{bg:"#E6F1FB",text:"#0C447C",border:"#85B7EB"},
+  "Must Do":{bg:"#EEEDFE",text:"#3C3489",border:"#AFA9EC"},
+};
+
+function Ring({ pct, size=120, stroke=10, color="#5DCAA5", label="" }) {
+  const r = (size-stroke)/2, circ = 2*Math.PI*r, offset = circ*(1-pct/100);
+  return (
+    <div style={{position:"relative",width:size,height:size,flexShrink:0}}>
+      <svg width={size} height={size} style={{transform:"rotate(-90deg)"}}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="#e5e3dc" strokeWidth={stroke}/>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={stroke}
+          strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round"
+          style={{transition:"stroke-dashoffset 0.5s ease"}}/>
+      </svg>
+      <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+        <span style={{fontSize:size>100?22:15,fontWeight:600,color:"#1a1a1a",lineHeight:1}}>{pct}%</span>
+        {label && <span style={{fontSize:10,color:"#888",marginTop:2,textAlign:"center"}}>{label}</span>}
+      </div>
+    </div>
+  );
+}
+
+function Bar({ pct, color, height=6 }) {
+  return (
+    <div style={{background:"#e5e3dc",borderRadius:99,overflow:"hidden",height}}>
+      <div style={{width:`${pct}%`,height:"100%",background:color,borderRadius:99,transition:"width 0.5s ease"}}/>
+    </div>
+  );
+}
+
+function Checkbox({ checked, onChange, color }) {
+  return (
+    <button onClick={onChange} style={{
+      width:18,height:18,borderRadius:4,border:`1.5px solid ${checked?color:"#ccc"}`,
+      background:checked?color:"transparent",cursor:"pointer",flexShrink:0,
+      display:"flex",alignItems:"center",justifyContent:"center",padding:0,transition:"all 0.15s",outline:"none"
+    }}>
+      {checked && <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 5L4 7.5L8.5 2.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>}
+    </button>
+  );
+}
+
+function computeStats(dsa, apt) {
+  let dsaTotal=0, dsaDone=0;
+  const weekPct = WEEKS.map(w => {
+    let wT=0, wD=0;
+    w.days.forEach(d => { const ch=dsa[`${w.id}_${d.id}`]||[]; wT+=d.subs.length; wD+=d.subs.filter((_,i)=>ch[i]).length; });
+    dsaTotal+=wT; dsaDone+=wD;
+    return wT ? Math.round(wD/wT*100) : 0;
+  });
+  let aptTotal=0, aptDone=0;
+  APTITUDE.forEach(a => { const ch=apt[a.id]||[]; aptTotal+=a.subs.length; aptDone+=a.subs.filter((_,i)=>ch[i]).length; });
+  const total=dsaTotal+aptTotal, done=dsaDone+aptDone;
+  return { overall:total?Math.round(done/total*100):0, dsa:dsaTotal?Math.round(dsaDone/dsaTotal*100):0, apt:aptTotal?Math.round(aptDone/aptTotal*100):0, weekPct, dsaDone, dsaTotal, aptDone, aptTotal };
+}
+
+function App() {
+  const [tab, setTab] = useState("overview");
+  const [activeWeek, setActiveWeek] = useState(0);
+  const [expanded, setExpanded] = useState(null);
+  const [dsa, setDsa] = useState({});
+  const [apt, setApt] = useState({});
+
+  useEffect(() => {
+    try { const s=localStorage.getItem(STORAGE_KEY); if(s){const p=JSON.parse(s);setDsa(p.dsa||{});setApt(p.apt||{});} } catch {}
+  }, []);
+
+  function save(nd, na) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({dsa:nd,apt:na})); } catch {}
+  }
+
+  function toggleSub(wid,did,si){ const key=`${wid}_${did}`,cur=dsa[key]?[...dsa[key]]:[];cur[si]=!cur[si];const n={...dsa,[key]:cur};setDsa(n);save(n,apt); }
+  function toggleApt(aid,si){ const cur=apt[aid]?[...apt[aid]]:[];cur[si]=!cur[si];const n={...apt,[aid]:cur};setApt(n);save(dsa,n); }
+  function markDayAll(wid,day){ const key=`${wid}_${day.id}`,cur=dsa[key]||[],all=day.subs.every((_,i)=>cur[i]),n={...dsa,[key]:day.subs.map(()=>!all)};setDsa(n);save(n,apt); }
+
+  const stats = computeStats(dsa,apt);
+  const S = { card:{background:"#fff",border:"0.5px solid #e0ded6",borderRadius:12,padding:"1rem 1.25rem"}, secLabel:{fontSize:11,fontWeight:600,color:"#888",letterSpacing:"0.07em",margin:"0 0 10px"} };
+
+  return (
+    <div style={{maxWidth:680,margin:"0 auto",padding:"1.5rem 1rem 3rem"}}>
+      <div style={{marginBottom:"1.25rem"}}>
+        <p style={{fontSize:11,color:"#888",margin:"0 0 3px",letterSpacing:"0.07em",fontWeight:600}}>6-WEEK PLAN · ON-CAMPUS SDE + ANALYST</p>
+        <h1 style={{fontSize:22,fontWeight:600,margin:0,color:"#1a1a1a"}}>DSA & Aptitude Tracker</h1>
+      </div>
+
+      <div style={{display:"flex",gap:4,marginBottom:"1.5rem",background:"#ebe9e0",borderRadius:10,padding:4}}>
+        {[{id:"overview",label:"Overview"},{id:"schedule",label:"Schedule"},{id:"aptitude",label:"Aptitude"}].map(t=>(
+          <button key={t.id} onClick={()=>setTab(t.id)} style={{
+            flex:1,padding:"7px 0",borderRadius:8,border:"none",cursor:"pointer",fontSize:13,transition:"all 0.15s",
+            background:tab===t.id?"#fff":"transparent",color:tab===t.id?"#1a1a1a":"#888",
+            fontWeight:tab===t.id?600:400,boxShadow:tab===t.id?"0 1px 3px rgba(0,0,0,0.1)":"none"
+          }}>{t.label}</button>
+        ))}
+      </div>
+
+      {tab==="overview" && (
+        <div>
+          <div style={{...S.card,display:"flex",gap:16,alignItems:"center",marginBottom:"1rem"}}>
+            <Ring pct={stats.overall} size={110} stroke={10} color="#5DCAA5" label="overall"/>
+            <div style={{flex:1}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
+                {[{label:"DSA Progress",val:`${stats.dsaDone}/${stats.dsaTotal}`,sub:`${stats.dsa}% done`,col:"#5DCAA5"},{label:"Aptitude",val:`${stats.aptDone}/${stats.aptTotal}`,sub:`${stats.apt}% done`,col:"#AFA9EC"}].map((m,i)=>(
+                  <div key={i} style={{background:"#f5f4f0",borderRadius:8,padding:"10px 12px"}}>
+                    <p style={{fontSize:11,color:"#888",margin:"0 0 3px"}}>{m.label}</p>
+                    <p style={{fontSize:18,fontWeight:600,color:"#1a1a1a",margin:0,lineHeight:1}}>{m.val}</p>
+                    <p style={{fontSize:11,color:m.col,margin:"3px 0 0"}}>{m.sub}</p>
+                  </div>
+                ))}
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:8}}>
+                <span style={{fontSize:12,color:"#888",whiteSpace:"nowrap"}}>Overall</span>
+                <Bar pct={stats.overall} color="#5DCAA5" height={7}/>
+                <span style={{fontSize:12,fontWeight:600,color:"#1a1a1a",whiteSpace:"nowrap"}}>{stats.overall}%</span>
+              </div>
+            </div>
+          </div>
+
+          <p style={S.secLabel}>WEEK-WISE PROGRESS</p>
+          <div style={{display:"flex",flexDirection:"column",gap:7,marginBottom:"1.25rem"}}>
+            {WEEKS.map((w,i)=>(
+              <div key={i} style={{...S.card,padding:"10px 14px"}}>
+                <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:7}}>
+                  <span style={{fontSize:11,fontWeight:600,color:w.dk,background:w.lt,border:`0.5px solid ${w.mid}`,borderRadius:6,padding:"2px 8px",whiteSpace:"nowrap"}}>Week {w.num}</span>
+                  <span style={{fontSize:13,color:"#1a1a1a",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{w.title}</span>
+                  <span style={{fontSize:12,fontWeight:600,color:stats.weekPct[i]===100?w.dk:"#888"}}>{stats.weekPct[i]}%</span>
+                </div>
+                <Bar pct={stats.weekPct[i]} color={w.mid} height={6}/>
+              </div>
+            ))}
+          </div>
+
+          <p style={S.secLabel}>APTITUDE SECTIONS</p>
+          <div style={{display:"flex",flexDirection:"column",gap:7}}>
+            {APTITUDE.map((a,i)=>{ const ch=apt[a.id]||[],done=a.subs.filter((_,j)=>ch[j]).length,pct=Math.round(done/a.subs.length*100); return(
+              <div key={i} style={{...S.card,padding:"10px 14px"}}>
+                <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
+                  <div style={{width:8,height:8,borderRadius:"50%",background:a.col,flexShrink:0}}/>
+                  <span style={{fontSize:13,color:"#1a1a1a",flex:1}}>{a.title}</span>
+                  <span style={{fontSize:12,color:"#888"}}>{done}/{a.subs.length}</span>
+                </div>
+                <Bar pct={pct} color={a.col} height={5}/>
+              </div>
+            );})}
+          </div>
+        </div>
+      )}
+
+      {tab==="schedule" && (
+        <div>
+          <div style={{display:"flex",gap:5,marginBottom:"1.25rem",flexWrap:"wrap"}}>
+            {WEEKS.map((w,i)=>(
+              <button key={i} onClick={()=>{setActiveWeek(i);setExpanded(null);}} style={{
+                padding:"5px 13px",borderRadius:8,cursor:"pointer",fontSize:13,transition:"all 0.15s",
+                background:activeWeek===i?w.lt:"#ebe9e0",border:`0.5px solid ${activeWeek===i?w.mid:"#d5d3ca"}`,
+                color:activeWeek===i?w.dk:"#666",fontWeight:activeWeek===i?600:400,outline:"none"
+              }}>W{w.num} {stats.weekPct[i]>0&&<span style={{fontSize:11,opacity:0.8}}>· {stats.weekPct[i]}%</span>}</button>
+            ))}
+          </div>
+          {(()=>{ const w=WEEKS[activeWeek]; return (<>
+            <div style={{...S.card,border:`0.5px solid ${w.mid}`,marginBottom:"1rem"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,marginBottom:10}}>
+                <div>
+                  <p style={{fontSize:11,fontWeight:600,color:w.dk,margin:"0 0 3px",letterSpacing:"0.05em"}}>WEEK {w.num}</p>
+                  <p style={{fontSize:17,fontWeight:600,color:"#1a1a1a",margin:0}}>{w.title}</p>
+                  <p style={{fontSize:12,color:"#888",margin:"3px 0 0"}}>{w.focus}</p>
+                </div>
+                <Ring pct={stats.weekPct[activeWeek]} size={56} stroke={6} color={w.mid}/>
+              </div>
+              <Bar pct={stats.weekPct[activeWeek]} color={w.mid} height={5}/>
+            </div>
+            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              {w.days.map((d,di)=>{
+                const key=`${w.id}_${d.id}`,checks=dsa[key]||[],done=d.subs.filter((_,i)=>checks[i]).length,allDone=done===d.subs.length,isOpen=expanded===key,tc=TAG_COL[d.tag]||TAG_COL["practice"];
+                return(
+                  <div key={di} style={{background:"#fff",border:`0.5px solid ${isOpen||allDone?w.mid:"#e0ded6"}`,borderRadius:12,overflow:"hidden",transition:"border-color 0.15s"}}>
+                    <div style={{display:"flex",alignItems:"center",gap:10,padding:"11px 14px"}}>
+                      <Checkbox checked={allDone} onChange={()=>markDayAll(w.id,d)} color={w.mid}/>
+                      <button onClick={()=>setExpanded(isOpen?null:key)} style={{flex:1,display:"flex",alignItems:"center",justifyContent:"space-between",background:"transparent",border:"none",cursor:"pointer",padding:0,gap:10,outline:"none"}}>
+                        <div style={{display:"flex",alignItems:"center",gap:8,minWidth:0,flex:1}}>
+                          <span style={{fontSize:10,fontWeight:600,color:w.dk,background:w.lt,border:`0.5px solid ${w.mid}`,borderRadius:6,padding:"2px 7px",whiteSpace:"nowrap"}}>{d.label}</span>
+                          <span style={{fontSize:13,fontWeight:500,color:allDone?"#aaa":"#1a1a1a",textDecoration:allDone?"line-through":"none",textAlign:"left",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{d.topic}</span>
+                        </div>
+                        <div style={{display:"flex",alignItems:"center",gap:6,flexShrink:0}}>
+                          <span style={{fontSize:11,color:"#888"}}>{done}/{d.subs.length}</span>
+                          <span style={{fontSize:10,padding:"2px 7px",borderRadius:6,background:tc.bg,color:tc.text,border:`0.5px solid ${tc.border}`}}>{d.tag}</span>
+                          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style={{transform:isOpen?"rotate(180deg)":"rotate(0)",transition:"transform 0.2s",color:"#aaa"}}>
+                            <path d="M2 4.5L6.5 9L11 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                        </div>
+                      </button>
+                    </div>
+                    {isOpen && (
+                      <div style={{padding:"0 14px 14px",borderTop:"0.5px solid #f0ede5"}}>
+                        <div style={{display:"flex",flexDirection:"column",gap:7,paddingTop:10}}>
+                          {d.subs.map((s,si)=>(
+                            <div key={si} style={{display:"flex",alignItems:"flex-start",gap:9}}>
+                              <Checkbox checked={!!checks[si]} onChange={()=>toggleSub(w.id,d.id,si)} color={w.mid}/>
+                              <span style={{fontSize:13,color:checks[si]?"#aaa":"#1a1a1a",textDecoration:checks[si]?"line-through":"none",lineHeight:1.5,transition:"all 0.15s"}}>{s}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div style={{display:"flex",alignItems:"center",gap:6,marginTop:10,padding:"6px 10px",background:"#f5f4f0",borderRadius:8,border:"0.5px solid #e0ded6"}}>
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="0.5" y="0.5" width="11" height="11" rx="2.5" stroke="#aaa"/><path d="M3 6L5 8L9 4" stroke="#aaa" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                          <span style={{fontSize:12,color:"#888"}}>Target: <span style={{fontWeight:600,color:"#1a1a1a"}}>{d.problems}</span></span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </>); })()}
+        </div>
+      )}
+
+      {tab==="aptitude" && (
+        <div>
+          <div style={{background:"#f5f4f0",border:"0.5px solid #e0ded6",borderRadius:12,padding:"1rem 1.25rem",marginBottom:"1.25rem"}}>
+            <p style={{fontSize:13,fontWeight:600,color:"#1a1a1a",margin:"0 0 6px"}}>Aptitude Prep Strategy</p>
+            <p style={{fontSize:13,color:"#555",margin:"0 0 10px",lineHeight:1.6}}>Run parallel to DSA — <strong>30–45 min/day</strong> from Week 1. For analyst roles, DI carries highest weight. Start company-specific mocks <strong>2 weeks before placement season</strong>.</p>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+              {[{week:"Weeks 1–4",task:"QA + LR daily"},{week:"Weeks 3–6",task:"DI + Verbal"},{week:"Week 5–6",task:"Company mocks"}].map((r,i)=>(
+                <div key={i} style={{fontSize:12,padding:"4px 10px",borderRadius:6,background:"#fff",border:"0.5px solid #ddd",color:"#555"}}>
+                  <span style={{fontWeight:600,color:"#1a1a1a"}}>{r.week}:</span> {r.task}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"0.75rem"}}>
+            <p style={{fontSize:11,fontWeight:600,color:"#888",letterSpacing:"0.07em",margin:0}}>TOPICS & RESOURCES</p>
+            <span style={{fontSize:12,color:"#888"}}>{stats.aptDone}/{stats.aptTotal} subtopics</span>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            {APTITUDE.map((a,ai)=>{
+              const ch=apt[a.id]||[],done=a.subs.filter((_,j)=>ch[j]).length,pct=Math.round(done/a.subs.length*100),key=`apt_${a.id}`,isOpen=expanded===key,pc=PRIORITY_COL[a.priority]||PRIORITY_COL["Medium"];
+              return(
+                <div key={ai} style={{background:"#fff",border:`0.5px solid ${isOpen?a.col:"#e0ded6"}`,borderRadius:12,overflow:"hidden",transition:"border-color 0.15s"}}>
+                  <button onClick={()=>setExpanded(isOpen?null:key)} style={{width:"100%",padding:"12px 14px",background:"transparent",border:"none",cursor:"pointer",textAlign:"left",outline:"none"}}>
+                    <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
+                      <div style={{width:8,height:8,borderRadius:"50%",background:a.col,flexShrink:0}}/>
+                      <span style={{fontSize:14,fontWeight:600,color:"#1a1a1a",flex:1}}>{a.title}</span>
+                      <span style={{fontSize:10,padding:"2px 7px",borderRadius:6,background:pc.bg,color:pc.text,border:`0.5px solid ${pc.border}`,whiteSpace:"nowrap"}}>{a.priority}</span>
+                      <span style={{fontSize:12,color:"#888",whiteSpace:"nowrap"}}>{done}/{a.subs.length}</span>
+                      <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style={{transform:isOpen?"rotate(180deg)":"rotate(0)",transition:"transform 0.2s",color:"#aaa"}}>
+                        <path d="M2 4.5L6.5 9L11 4.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    </div>
+                    <Bar pct={pct} color={a.col} height={5}/>
+                  </button>
+                  {isOpen && (
+                    <div style={{padding:"0 14px 14px",borderTop:"0.5px solid #f0ede5"}}>
+                      <p style={{fontSize:12,color:a.dk,background:a.lt,border:`0.5px solid ${a.col}`,borderRadius:8,padding:"6px 10px",margin:"10px 0",lineHeight:1.5}}>{a.tip}</p>
+                      <div style={{display:"flex",flexDirection:"column",gap:7,marginBottom:12}}>
+                        {a.subs.map((s,si)=>(
+                          <div key={si} style={{display:"flex",alignItems:"flex-start",gap:9}}>
+                            <Checkbox checked={!!ch[si]} onChange={()=>toggleApt(a.id,si)} color={a.col}/>
+                            <span style={{fontSize:13,color:ch[si]?"#aaa":"#1a1a1a",textDecoration:ch[si]?"line-through":"none",lineHeight:1.5,transition:"all 0.15s"}}>{s}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <p style={{fontSize:11,fontWeight:600,color:"#888",margin:"0 0 7px",letterSpacing:"0.06em"}}>PRACTICE RESOURCES</p>
+                      <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+                        {a.resources.map((r,ri)=>(
+                          <a key={ri} href={r.url} target="_blank" rel="noopener noreferrer" style={{
+                            fontSize:12,padding:"4px 10px",borderRadius:6,background:a.lt,color:a.dk,
+                            border:`0.5px solid ${a.col}`,textDecoration:"none",display:"inline-flex",alignItems:"center",gap:4
+                          }}>
+                            {r.name}
+                            <svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 7.5L7.5 1.5M4 1.5H7.5V5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
